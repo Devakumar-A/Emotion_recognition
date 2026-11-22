@@ -1,0 +1,10 @@
+flask
+flask-cors
+firebase-admin
+torch
+torchvision
+numpy
+pandas
+scikit-learn
+requests
+matplotlib

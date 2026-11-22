@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <title>Medical Report</title>
+    <style>
+        body { font-family: sans-serif; padding: 40px; color: #333; }
+        .header { border-bottom: 2px solid #333; padding-bottom: 20px; margin-bottom: 30px; display: flex; justify-content: space-between; }
+        h1 { margin: 0; color: #1e3a8a; }
+        .section { margin-bottom: 30px; }
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        th, td { border: 1px solid #ddd; padding: 12px; text-align: left; }
+        th { background: #f3f4f6; }
+        .alert-row { color: #dc2626; font-weight: bold; }
+    </style>
+</head>
+<body onload="window.print()">
+    <div class="header">
+        <div>
+            <h1>NEUROSENSE MEDICAL REPORT</h1>
+            <p>Automated Neural Analysis System</p>
+        </div>
+        <div style="text-align: right;">
+            <p><strong>Date:</strong> {{ date }}</p>
+            <p><strong>Patient:</strong> {{ patient.name }} ({{ patient.user_id }})</p>
+        </div>
+    </div>
+
+    <div class="section">
+        <h3>1. Session Summary</h3>
+        <table>
+            <tr><th>Dominant Emotion</th><td>{{ stats.dominant_emotion }}</td></tr>
+            <tr><th>Total Session Time</th><td>{{ stats.total_time }}</td></tr>
+            <tr><th>Critical Alerts</th><td>{{ stats.alert_count }}</td></tr>
+            <tr><th>Signal Stability</th><td>{{ stats.average_stability }}</td></tr>
+        </table>
+    </div>
+
+    <div class="section">
+        <h3>2. Critical Events Log</h3>
+        {% if patient.alerts %}
+            <table>
+                <tr><th>Timestamp</th><th>Event Description</th><th>Severity</th></tr>
+                {% for alert in patient.alerts %}
+                <tr class="alert-row">
+                    <td>{{ alert.time }}</td>
+                    <td>{{ alert.msg }}</td>
+                    <td>High</td>
+                </tr>
+                {% endfor %}
+            </table>
+        {% else %}
+            <p>No critical events detected during this session.</p>
+        {% endif %}
+    </div>
+
+    <div style="margin-top: 50px; text-align: center; color: #666; font-size: 12px;">
+        <p>This report was generated automatically by AI. Please consult a doctor for clinical diagnosis.</p>
+    </div>
+</body>
+</html>

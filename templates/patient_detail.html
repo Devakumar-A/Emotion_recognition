@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Live Patient Monitor | NeuroSense</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; background: #f0f2f5; margin: 0; padding: 20px; }
+        .container { max-width: 1200px; margin: 0 auto; }
+        
+        /* Header */
+        .header { background: white; padding: 15px 25px; border-radius: 10px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 5px rgba(0,0,0,0.05); margin-bottom: 20px; }
+        .btn-back { text-decoration: none; color: #555; font-weight: bold; font-size: 14px; }
+        .live-indicator { color: red; animation: blink 1.5s infinite; font-weight: bold; font-size: 12px; margin-left: 10px; }
+        @keyframes blink { 50% { opacity: 0; } }
+
+        /* Grid */
+        .grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 20px; }
+        .card { background: white; padding: 20px; border-radius: 12px; box-shadow: 0 4px 10px rgba(0,0,0,0.03); }
+        .col-2 { grid-column: span 2; }
+        .col-3 { grid-column: span 3; }
+
+        /* Typography */
+        h2 { margin: 0 0 15px 0; font-size: 16px; color: #444; border-bottom: 2px solid #f4f4f4; padding-bottom: 8px; }
+        .big-stat { font-size: 32px; font-weight: bold; color: #2c3e50; margin-bottom: 5px; }
+        .sub-stat { font-size: 13px; color: #888; }
+
+        /* Table */
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        th { text-align: left; color: #888; font-size: 12px; border-bottom: 1px solid #eee; padding: 8px; }
+        td { padding: 10px 8px; border-bottom: 1px solid #f9f9f9; font-size: 14px; }
+        .alert-row { animation: flash 1s; }
+        @keyframes flash { from { background-color: #ffebee; } to { background-color: transparent; } }
+
+        /* Stress Bar */
+        .stress-container { width: 100%; background: #eee; height: 25px; border-radius: 15px; margin-top: 10px; overflow: hidden; }
+        .stress-fill { height: 100%; width: 0%; transition: width 0.5s, background-color 0.5s; text-align: right; padding-right: 10px; line-height: 25px; color: white; font-size: 12px; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <div class="header">
+            <div>
+                <a href="/doctor_dashboard" class="btn-back">← Dashboard</a>
+                <span style="margin-left: 15px; font-weight: bold; font-size: 18px;">{{ patient.name }} ({{ pid }})</span>
+                <span class="live-indicator">● LIVE CONNECTION</span>
+            </div>
+            <div>
+                <span style="font-size: 14px; color: #666; margin-right: 10px;">Status: <b id="statusTxt">Connecting...</b></span>
+            </div>
+        </div>
+
+        <div class="grid">
+            
+            <div class="card">
+                <h2>Current Mental State</h2>
+                <div class="big-stat" id="currEmotion">--</div>
+                <div class="sub-stat">AI Confidence: <span id="confVal">0</span>%</div>
+                
+                <div style="margin-top: 20px;">
+                    <span style="font-size:12px; color:#666;">Stress Level Meter</span>
+                    <div class="stress-container">
+                        <div id="stressBar" class="stress-fill" style="width: 0%; background: #4caf50;"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2>Emotion Trigger Analysis</h2>
+                <div style="height: 150px;">
+                    <canvas id="alertChart"></canvas>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2>Session Summary</h2>
+                <p>Total Alerts: <b id="totalAlerts" style="font-size: 20px;">0</b></p>
+                <p style="color: #e74c3c;">Fear Events: <b id="fearCount">0</b></p>
+                <p style="color: #f39c12;">Anxiety Events: <b id="anxCount">0</b></p>
+            </div>
+
+            <div class="card col-3">
+                <h2>Critical Event Log (Live Feed)</h2>
+                <div style="max-height: 300px; overflow-y: auto;">
+                    <table>
+                        <thead><tr><th>TIME</th><th>DETECTED EMOTION</th><th>SEVERITY</th></tr></thead>
+                        <tbody id="logBody"></tbody>
+                    </table>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        const pid = "{{ pid }}";
+        let alertChart;
+
+        // Initialize Chart
+        function initChart() {
+            const ctx = document.getElementById('alertChart').getContext('2d');
+            alertChart = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Fear', 'Anxiety', 'Sad', 'Other'],
+                    datasets: [{
+                        data: [0, 0, 0, 1],
+                        backgroundColor: ['#ff6384', '#ffcd56', '#36a2eb', '#e0e0e0'],
+                        borderWidth: 0
+                    }]
+                },
+                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'right' } } }
+            });
+        }
+
+        async function updateDashboard() {
+            try {
+                const res = await fetch(`/api/data/${pid}`);
+                const data = await res.json();
+
+                // 1. Update Top Left Card
+                document.getElementById('statusTxt').innerText = data.status || "Offline";
+                document.getElementById('currEmotion').innerText = data.emotion || "--";
+                document.getElementById('confVal').innerText = Math.round(data.confidence || 0);
+
+                // 2. Update Stress Bar
+                const bar = document.getElementById('stressBar');
+                const emo = data.emotion;
+                if(emo === 'Neutral' || emo === 'Happy') {
+                    bar.style.width = "20%"; bar.style.backgroundColor = "#4caf50"; bar.innerText = "Low";
+                } else if (emo === 'Sad') {
+                    bar.style.width = "50%"; bar.style.backgroundColor = "#36a2eb"; bar.innerText = "Med";
+                } else if (emo === 'Anxiety') {
+                    bar.style.width = "80%"; bar.style.backgroundColor = "#ffcd56"; bar.innerText = "High";
+                } else if (emo === 'Fear') {
+                    bar.style.width = "100%"; bar.style.backgroundColor = "#ff6384"; bar.innerText = "Critical";
+                }
+
+                // 3. Process Alerts (Fixing the Empty Log)
+                const alerts = data.alerts || [];
+                const tbody = document.getElementById('logBody');
+                tbody.innerHTML = ""; // Clear and rebuild
+                
+                let counts = { Fear: 0, Anxiety: 0, Sad: 0, Other: 0 };
+
+                // Loop through history
+                [...alerts].reverse().forEach(a => {
+                    tbody.innerHTML += `<tr class="alert-row">
+                        <td>${a.time}</td>
+                        <td style="color: #d32f2f; font-weight:bold;">${a.msg}</td>
+                        <td>High</td>
+                    </tr>`;
+
+                    if(a.msg.includes('Fear')) counts.Fear++;
+                    else if(a.msg.includes('Anxiety')) counts.Anxiety++;
+                    else if(a.msg.includes('Sad')) counts.Sad++;
+                    else counts.Other++;
+                });
+
+                // 4. Update Stats & Chart
+                document.getElementById('totalAlerts').innerText = alerts.length;
+                document.getElementById('fearCount').innerText = counts.Fear;
+                document.getElementById('anxCount').innerText = counts.Anxiety;
+
+                // Update Chart Data
+                const total = counts.Fear + counts.Anxiety + counts.Sad;
+                if (total > 0) {
+                    alertChart.data.datasets[0].data = [counts.Fear, counts.Anxiety, counts.Sad, 0];
+                } else {
+                    alertChart.data.datasets[0].data = [0, 0, 0, 1]; // Grey placeholder
+                }
+                alertChart.update();
+
+            } catch(e) { console.error("Sync Error:", e); }
+        }
+
+        initChart();
+        setInterval(updateDashboard, 2000); // Poll every 2 seconds
+        updateDashboard();
+    </script>
+</body>
+</html>

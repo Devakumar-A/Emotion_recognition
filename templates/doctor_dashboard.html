@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Doctor Dashboard | NeuroSense</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; background-color: #f1f5f9; margin: 0; color: #334155; }
+        
+        /* Navbar */
+        .navbar { background-color: #1e293b; color: white; padding: 15px 30px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1); }
+        .navbar h2 { margin: 0; font-size: 20px; font-weight: 600; display: flex; align-items: center; gap: 10px; }
+        .btn-logout { background: #ef4444; color: white; text-decoration: none; padding: 8px 16px; border-radius: 6px; font-size: 14px; font-weight: 500; transition: background 0.2s; }
+        .btn-logout:hover { background: #dc2626; }
+        
+        /* Container */
+        .container { padding: 40px; max-width: 1200px; margin: 0 auto; }
+        .section-title { font-size: 24px; font-weight: 700; margin-bottom: 20px; color: #0f172a; border-bottom: 2px solid #cbd5e1; padding-bottom: 10px; display: flex; justify-content: space-between; align-items: center; }
+        
+        /* Grid */
+        .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 25px; margin-top: 20px; }
+        
+        /* Patient Card */
+        .card { background: white; border-radius: 12px; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1); padding: 25px; border-top: 5px solid #94a3b8; transition: transform 0.2s, box-shadow 0.2s; display: flex; flex-direction: column; }
+        .card:hover { transform: translateY(-5px); box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1); }
+        
+        /* Status Colors (Top Border) */
+        .status-online { border-top-color: #22c55e !important; } /* Green */
+        .status-offline { border-top-color: #94a3b8 !important; } /* Grey */
+        .status-alert { border-top-color: #ef4444 !important; } /* Red */
+        
+        /* Card Content */
+        .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
+        .card-header h3 { margin: 0; font-size: 18px; color: #1e293b; }
+        
+        .info-row { margin-bottom: 8px; font-size: 14px; display: flex; justify-content: space-between; }
+        .info-label { color: #64748b; font-weight: 500; }
+        .info-val { color: #334155; font-weight: 600; }
+
+        /* Badges */
+        .badge { padding: 4px 10px; border-radius: 20px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; }
+        .bg-green { background-color: #dcfce7; color: #166534; }
+        .bg-grey { background-color: #f1f5f9; color: #475569; }
+        
+        /* Action Buttons */
+        .card-actions { display: flex; gap: 8px; margin-top: 20px; }
+        
+        .btn-view { flex: 2; text-align: center; background: #3b82f6; color: white; padding: 10px 0; text-decoration: none; border-radius: 8px; font-weight: 600; transition: background 0.2s; font-size: 13px; }
+        .btn-view:hover { background: #2563eb; }
+
+        /* NEW: Calibration Button Style */
+        .btn-calibrate { flex: 2; text-align: center; background: #8b5cf6; color: white; border: none; padding: 10px 0; border-radius: 8px; font-weight: 600; cursor: pointer; transition: background 0.2s; font-size: 13px; display: flex; align-items: center; justify-content: center; gap: 5px; }
+        .btn-calibrate:hover { background: #7c3aed; }
+
+        .btn-msg { flex: 1; border: 1px solid #cbd5e1; background: #f8fafc; color: #334155; border-radius: 8px; cursor: pointer; font-size: 16px; transition: 0.2s; display: flex; align-items: center; justify-content: center; }
+        .btn-msg:hover { background: #e2e8f0; color: #0f172a; border-color: #94a3b8; }
+        
+        /* Pulse Animation for Critical Emotions */
+        .pulse { animation: pulse-animation 1.5s infinite; }
+        @keyframes pulse-animation { 0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.4); } 70% { box-shadow: 0 0 0 10px rgba(239, 68, 68, 0); } 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); } }
+
+        /* MODAL STYLES */
+        .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); backdrop-filter: blur(3px); z-index: 1000; display: none; align-items: center; justify-content: center; }
+        .modal-box { background: white; padding: 30px; border-radius: 12px; width: 450px; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25); }
+        .modal-header { font-size: 18px; font-weight: 700; margin-bottom: 5px; color: #0f172a; display: flex; justify-content: space-between; align-items: center; }
+        .modal-desc { font-size: 13px; color: #64748b; margin-bottom: 20px; }
+        
+        textarea { width: 100%; height: 120px; padding: 12px; border: 1px solid #cbd5e1; border-radius: 8px; resize: none; font-family: inherit; margin-bottom: 20px; font-size: 14px; outline: none; box-sizing: border-box; }
+        textarea:focus { border-color: #3b82f6; box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1); }
+        
+        .modal-btns { display: flex; justify-content: flex-end; gap: 10px; }
+        .btn-cancel { background: white; border: 1px solid #cbd5e1; color: #475569; padding: 10px 20px; border-radius: 6px; cursor: pointer; font-weight: 600; }
+        .btn-cancel:hover { background: #f1f5f9; }
+        
+        .btn-send { background: #3b82f6; color: white; padding: 10px 20px; border-radius: 6px; border: none; cursor: pointer; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+        .btn-send:hover { background: #2563eb; }
+
+        /* CALIBRATION PROGRESS BAR */
+        .progress-container { width: 100%; background-color: #e2e8f0; border-radius: 20px; margin: 15px 0; overflow: hidden; height: 10px; display: none; }
+        .progress-bar { height: 100%; width: 0%; background-color: #8b5cf6; transition: width 0.3s ease; border-radius: 20px; }
+        .calib-status { font-size: 13px; color: #64748b; font-style: italic; margin-bottom: 10px; min-height: 20px; }
+
+    </style>
+</head>
+<body>
+
+    <div class="navbar">
+        <h2><i class="fa-solid fa-user-doctor"></i> {{ doctor.name }}</h2>
+        <a href="/logout" class="btn-logout">Sign Out</a>
+    </div>
+
+    <div class="container">
+        <div class="section-title">
+            <span>Patient Overview</span>
+            <span style="font-size: 14px; color: #64748b; font-weight: normal;">Live Update Active <i class="fas fa-circle" style="color:#22c55e; font-size: 8px; vertical-align: middle;"></i></span>
+        </div>
+        
+        <div class="grid" id="patientsGrid">
+            
+            {% for p_id, p in patients.items() %}
+            <div class="card {% if p.status == 'Online' %}status-online{% else %}status-offline{% endif %} {% if p.last_emotion in ['Fear', 'Anxiety'] and p.status == 'Online' %}pulse status-alert{% endif %}" id="card-{{ p_id }}">
+                
+                <div class="card-header">
+                    <h3>{{ p.name }}</h3>
+                    <span id="badge-{{ p_id }}" class="badge {% if p.status == 'Online' %}bg-green{% else %}bg-grey{% endif %}">
+                        {{ p.status }}
+                    </span>
+                </div>
+
+                <div class="info-row">
+                    <span class="info-label">Patient ID</span>
+                    <span class="info-val">{{ p_id }}</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Age / Sex</span>
+                    <span class="info-val">{{ p.age }} / {{ p.gender }}</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Condition</span>
+                    <span class="info-val">{{ p.condition }}</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Last Emotion</span>
+                    <span class="info-val" id="emotion-{{ p_id }}" style="font-size: 15px; color: {% if p.last_emotion in ['Fear', 'Anxiety'] %}#ef4444{% else %}#334155{% endif %};">
+                        {% if p.status == 'Online' %}
+                            <i class="fas fa-brain"></i> {{ p.last_emotion }}
+                        {% else %}
+                            --
+                        {% endif %}
+                    </span>
+                </div>
+
+                <hr style="border: 0; border-top: 1px solid #e2e8f0; margin: 15px 0 15px 0;">
+
+                <div class="card-actions">
+                    <a href="/doctor/view/{{ p_id }}" class="btn-view">
+                        <i class="fas fa-chart-line"></i> Monitor
+                    </a>
+
+                    <button class="btn-calibrate" id="btn-calib-{{ p_id }}" onclick="openCalibrationModal('{{ p_id }}', '{{ p.name }}')" {% if p.status != 'Online' %}style="background:#cbd5e1; cursor:not-allowed;" disabled{% endif %}>
+                        <i class="fas fa-sliders"></i> Calibrate
+                    </button>
+                    
+                    <button class="btn-msg" onclick="openMsgModal('{{ p_id }}', '{{ p.name }}')" title="Send Voice Instruction">
+                        <i class="fas fa-microphone-lines"></i>
+                    </button>
+                </div>
+            </div>
+            {% else %}
+                <p style="color: #64748b; font-style: italic;">No patients found in the system.</p>
+            {% endfor %}
+
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="msgModal">
+        <div class="modal-box">
+            <div class="modal-header">
+                <span>Message to <span id="modalPatientName" style="color: #3b82f6;"></span></span>
+                <button onclick="closeModal('msgModal')" style="background:none; border:none; cursor:pointer; font-size:20px; color:#94a3b8;">&times;</button>
+            </div>
+            <div class="modal-desc">
+                Type an instruction below. It will be converted to <b>Speech</b> on the patient's dashboard immediately.
+            </div>
+            
+            <textarea id="msgInput" placeholder="e.g., 'I am seeing high anxiety levels. Please try to take deep breaths for 1 minute.'"></textarea>
+            
+            <div class="modal-btns">
+                <button class="btn-cancel" onclick="closeModal('msgModal')">Cancel</button>
+                <button class="btn-send" onclick="sendMessage()">
+                    <i class="fas fa-paper-plane"></i> Send Audio Note
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="calibModal">
+        <div class="modal-box">
+            <div class="modal-header">
+                <span><i class="fas fa-sliders" style="color:#8b5cf6;"></i> Calibrate Model: <span id="calibPatientName"></span></span>
+                <button onclick="closeModal('calibModal')" style="background:none; border:none; cursor:pointer; font-size:20px; color:#94a3b8;">&times;</button>
+            </div>
+            <div class="modal-desc">
+                This process will capture 30 seconds of live data to <b>fine-tune the AI model</b> specifically for this patient.
+            </div>
+
+            <div class="calib-status" id="calibStatus">Ready to start...</div>
+            <div class="progress-container" id="calibProgress">
+                <div class="progress-bar" id="calibBar"></div>
+            </div>
+            
+            <div class="modal-btns">
+                <button class="btn-cancel" onclick="closeModal('calibModal')">Cancel</button>
+                <button class="btn-send" id="btnStartCalib" onclick="startCalibration()" style="background: #8b5cf6;">
+                    <i class="fas fa-play"></i> Start Calibration
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentPid = null;
+
+        // --- MESSAGE MODAL LOGIC ---
+        function openMsgModal(pid, name) {
+            currentPid = pid;
+            document.getElementById('modalPatientName').innerText = name;
+            document.getElementById('msgInput').value = '';
+            document.getElementById('msgModal').style.display = 'flex';
+            document.getElementById('msgInput').focus();
+        }
+
+        async function sendMessage() {
+            const msg = document.getElementById('msgInput').value;
+            if(!msg.trim()) return;
+
+            const btn = document.querySelector('.btn-send'); // Warning: selects first btn-send
+            // Better to select specific ID, but for simplicity:
+            const sendBtn = document.querySelectorAll('.btn-send')[0]; 
+            const originalText = sendBtn.innerHTML;
+            
+            sendBtn.innerHTML = `<i class="fas fa-spinner fa-spin"></i> Sending...`;
+
+            try {
+                await fetch('/api/doctor/send_message', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({ patient_id: currentPid, message: msg })
+                });
+                
+                sendBtn.innerHTML = `<i class="fas fa-check"></i> Sent!`;
+                sendBtn.style.background = "#22c55e";
+                
+                setTimeout(() => {
+                    closeModal('msgModal');
+                    sendBtn.innerHTML = originalText;
+                    sendBtn.style.background = "#3b82f6";
+                }, 1000);
+
+            } catch(e) {
+                alert("Error sending message: " + e);
+                sendBtn.innerHTML = originalText;
+            }
+        }
+
+        // --- CALIBRATION MODAL LOGIC ---
+        function openCalibrationModal(pid, name) {
+            currentPid = pid;
+            document.getElementById('calibPatientName').innerText = name;
+            document.getElementById('calibModal').style.display = 'flex';
+            
+            // Reset UI
+            document.getElementById('calibStatus').innerText = "Ready to start...";
+            document.getElementById('calibProgress').style.display = 'none';
+            document.getElementById('calibBar').style.width = '0%';
+            document.getElementById('btnStartCalib').disabled = false;
+            document.getElementById('btnStartCalib').innerHTML = '<i class="fas fa-play"></i> Start Calibration';
+        }
+
+        async function startCalibration() {
+            const btn = document.getElementById('btnStartCalib');
+            const status = document.getElementById('calibStatus');
+            const progressBox = document.getElementById('calibProgress');
+            const progressBar = document.getElementById('calibBar');
+
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Calibrating...';
+            progressBox.style.display = 'block';
+
+            // 1. Simulate Progress Bar (Visual Feedback)
+            let width = 0;
+            const interval = setInterval(() => {
+                if (width >= 90) clearInterval(interval);
+                else {
+                    width += 5;
+                    progressBar.style.width = width + '%';
+                }
+            }, 100);
+
+            status.innerText = "Acquiring neural data & Fine-tuning model...";
+
+            try {
+                // 2. Call the Real Backend API
+                const response = await fetch('/api/calibrate', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({ patient_id: currentPid })
+                });
+                
+                const result = await response.json();
+
+                if(result.status === 'success') {
+                    progressBar.style.width = '100%';
+                    status.innerHTML = "<span style='color:#22c55e; font-weight:bold;'>✅ Calibration Complete! Model Updated.</span>";
+                    btn.innerHTML = '<i class="fas fa-check"></i> Done';
+                    
+                    setTimeout(() => {
+                        closeModal('calibModal');
+                    }, 2000);
+                } else {
+                    throw new Error(result.error);
+                }
+
+            } catch(e) {
+                status.innerHTML = "<span style='color:#ef4444;'>❌ Error: " + e.message + "</span>";
+                btn.disabled = false;
+                btn.innerHTML = 'Retry';
+            }
+        }
+
+        // --- SHARED UTILS ---
+        function closeModal(modalId) {
+            document.getElementById(modalId).style.display = 'none';
+        }
+
+        // Close modal if clicking outside
+        window.onclick = function(event) {
+            if (event.target == document.getElementById('msgModal')) closeModal('msgModal');
+            if (event.target == document.getElementById('calibModal')) closeModal('calibModal');
+        }
+
+        // --- REAL-TIME LIVE POLLING & TTS ---
+        const spokenAlerts = {}; // Debounce TTS so it doesn't spam
+
+        async function pollLivePatients() {
+            try {
+                const response = await fetch('/api/doctor/live');
+                const data = await response.json();
+                
+                for (const pid in data) {
+                    const p = data[pid];
+                    const card = document.getElementById(`card-${pid}`);
+                    if (!card) continue; // Skip if card wasn't rendered originally
+                    
+                    // Update Status Badge
+                    const badge = document.getElementById(`badge-${pid}`);
+                    badge.innerText = p.status;
+                    if (p.status === 'Online') {
+                        badge.className = "badge bg-green";
+                        card.classList.remove('status-offline');
+                        card.classList.add('status-online');
+                        
+                        // Update Calibration Button
+                        const btnCalib = document.getElementById(`btn-calib-${pid}`);
+                        btnCalib.disabled = false;
+                        btnCalib.style.background = "";
+                        btnCalib.style.cursor = "pointer";
+                        
+                    } else {
+                        badge.className = "badge bg-grey";
+                        card.classList.remove('status-online');
+                        card.classList.add('status-offline');
+                        card.classList.remove('pulse', 'status-alert');
+                        
+                        // Disable Calibration Button
+                        const btnCalib = document.getElementById(`btn-calib-${pid}`);
+                        btnCalib.disabled = true;
+                        btnCalib.style.background = "#cbd5e1";
+                        btnCalib.style.cursor = "not-allowed";
+                    }
+
+                    // Update Emotion & TTS
+                    const emotionEl = document.getElementById(`emotion-${pid}`);
+                    if (p.status === 'Online') {
+                        let color = "#334155";
+                        const critical = p.last_emotion === 'Fear' || p.last_emotion === 'Anxiety';
+                        
+                        if (critical) {
+                            color = "#ef4444";
+                            card.classList.add('pulse', 'status-alert');
+                            
+                            // 🔊 Text-To-Speech Logic (Speak once every 30 seconds per patient)
+                            const now = Date.now();
+                            if (!spokenAlerts[pid] || (now - spokenAlerts[pid] > 30000)) {
+                                spokenAlerts[pid] = now;
+                                let speech = new SpeechSynthesisUtterance();
+                                speech.text = `Warning! Patient ${p.name} is experiencing ${p.last_emotion}. Please review dashboard.`;
+                                speech.lang = 'en-US';
+                                speech.rate = 0.9;
+                                window.speechSynthesis.speak(speech);
+                            }
+                        } else {
+                            card.classList.remove('pulse', 'status-alert');
+                            // Reset debounce if normal
+                            delete spokenAlerts[pid];
+                        }
+                        emotionEl.style.color = color;
+                        emotionEl.innerHTML = `<i class="fas fa-brain"></i> ${p.last_emotion}`;
+                    } else {
+                        emotionEl.innerHTML = `--`;
+                        emotionEl.style.color = "#334155";
+                    }
+                }
+            } catch (error) {
+                console.error("Live sync error:", error);
+            }
+        }
+
+        // Start real-time sync every 2 seconds
+        setInterval(pollLivePatients, 2000);
+
+    </script>
+
+</body>
+</html>
